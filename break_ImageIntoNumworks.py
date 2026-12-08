@@ -1,45 +1,38 @@
 from PIL import Image
-from os import path, makedirs as makedir, listdir as ls
+from os import path, makedirs as makedir, listdir as ls, getcwd, name
 
 RGB = (lambda x : "#{}{}{}".format(* list(map( (lambda y : f"{y:{'0'}>2X}"), x)) ))
 SIZE = (320, 222)
 NUMWORKS_CHARACTERS_LIMIT = 43007
 REGISTERED_IMAGE_EXTENSIONS = [i for i in Image.registered_extensions() if i.startswith(".")]
-INPUT = False
-DEBUG = 0
+INPUT = True
+PATH = getcwd() + "\\"
+DEBUG = 1
+
+py_exe = type("py_exe", (), {"__init__" : (lambda self, path="" : [setattr(self, "path", path), None][-1])})()
 
 def makeTestFile():
-    name = "test.py"
-    code = r'''if argv[-1].lower() == "exec":
+    test_fileName = "test.py"
+    code = fr'''from sys import argv
+if argv[-1].lower() == "exec":
     print("=== testing ===")
+    print(fr"test 1 :  {venv_dir}")
     from os import listdir as ls
     remove = ["MAIN.py", "test.py", "venv"]
-    for file in ls():
+    for file in ls(r"{venv_dir}"):
         if file not in remove:
-            with open(file, "r") as f:
+            with open(r"{venv_dir}"+file, "r") as f:
                 exec(f.read())
 else:
     from subprocess import run
-    from os import path
-    def get_python_exe():
-        venv_dir = "venv"
-        if path.exists(fr"{venv_dir}\Lib\site-packages"):
-            from os import name
-            from subprocess import run
-            match name:
-                case "nt":
-                    venv_python_exe = fr"{venv_dir}\Scripts\python.exe"
-                case "linux":
-                    venv_python_exe = fr"{venv_dir}/bin/python"
-                case _:
-                    raise ValueError("=== HELP ME!!! ===")
-            return venv_python_exe
-    python_exe = get_python_exe()
+    python_exe = r"{py_exe.path}"
     print("=== relaunching ===")
     run([python_exe, __file__, "exec"])
     '''
-    write_dire(name, code)
-    print(f"Test file made ({name})")
+    if name == "posix":
+        code = code.replace("\\", "/")
+    write_dire(test_fileName, code)
+    print(f"Test file made ({test_fileName})")
 
 def makeVenv():
         from venv import create
@@ -49,13 +42,12 @@ def makeVenv():
             print("=== Environment created ===")
 
 def get_python_exe():
-    if path.exists(fr"{venv_dir}\Lib\site-packages"):
-        from os import name
+    if path.exists(fr"{venv_dir}\lib"):
         from subprocess import run
         match name:
             case "nt":
                 venv_python_exe = fr"{venv_dir}\Scripts\python.exe"
-            case "linux":
+            case "posix":
                 venv_python_exe = fr"{venv_dir}/bin/python"
             case _:
                 raise ValueError("!== THE FUCK ARE YOU USING? (neither windows or linux) ==!")
@@ -63,12 +55,13 @@ def get_python_exe():
 
 def installModule(module="kandinsky"):
         from subprocess import run
-        python_executable = get_python_exe()
+        py_exe.path = get_python_exe()
         print("[== installing module ==]")
         run([
-            python_executable, "-m", "pip", *["-q"]*3, "install", module
+            py_exe.path, "-m", "pip", *["-q"]*3, "install", module
         ], check=True)
         print("[== module(s) installed ==]")
+        
 
 def makeTest():
     makeVenv()
@@ -88,11 +81,11 @@ def write_main(file:str, n):
     write_dire(file, string)
 
 def write_dire(file:str, data:str):
-    PATH = directory+file
-    if path.exists(directory): write(PATH, data)
+    output_dir_path = directory+file
+    if path.exists(directory): write(output_dir_path, data)
     else:
         makedir(directory)
-        write(PATH, data)
+        write(output_dir_path, data)
 
 def make_importsMain():
     return "\n".join([f"__import__('{i}')" for i in range((SIZE[0]*SIZE[1]))])
@@ -126,7 +119,7 @@ def getImage(file):
     return Image.new(mode="RGB", size=SIZE, color=(0,0,0))
 
 def menu():
-    if not INPUT:
+    if INPUT:
         print(f"image possible : {", ".join([i for i in ls() if i != path.basename(__file__) and path.splitext(i)[-1] in REGISTERED_IMAGE_EXTENSIONS])}")
         file = (lambda i=input("image (current directory) : "): i if path.exists(i) else "")()
     else: file = ""
@@ -171,7 +164,8 @@ def main():
         makeTest()
 
 if __name__ == "__main__":
-    directory = "output/"
-    venv_dir = directory + "venv"
+    directory = PATH + "output\\"
+    venv_dir = directory + "venv\\"
+    print(directory, venv_dir)
     main()
     print("=== finished ===")

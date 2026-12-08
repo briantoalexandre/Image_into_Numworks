@@ -35,10 +35,8 @@ For testing outside of a NumWorks calculator, you will also need a compatible im
 Run the application with the image you want to convert:
 
 ```bash
-python main.py image.png
+python break_ImageIntoNumworks.py 
 ```
-
-*Note: Replace this command with the actual arguments supported by your application.*
 
 The application processes the image and generates a Python file containing the instructions needed to recreate it.
 
@@ -64,11 +62,7 @@ The conversion process consists of three main steps:
 
 The generated code can also be tested on a computer using `kandinsky`, allowing you to preview the result without transferring the file to your calculator.
 
-This is particularly useful when developing or adjusting the image conversion process.
-
 ## Compatibility
 
 - **Computer:** Python 3, Pillow, and a compatible `kandinsky` implementation for testing.
 - **NumWorks:** Generated Python scripts using the calculator's `kandinsky` module.
-
-Keep in mind that NumWorks has limited memory and processing capabilities. Large images may generate very large Python files and take longer to render.
