@@ -6,7 +6,10 @@ SIZE = (320, 222)
 NUMWORKS_CHARACTERS_LIMIT = 43007
 REGISTERED_IMAGE_EXTENSIONS = [i for i in Image.registered_extensions() if i.startswith(".")]
 INPUT = True
-PATH = getcwd() + "\\"
+PATH = getcwd()
+SLASH = "/" if PATH.startswith("/") else "\\"
+PATH += SLASH
+
 DEBUG = 1
 
 py_exe = type("py_exe", (), {"__init__" : (lambda self, path="" : [setattr(self, "path", path), None][-1])})()
@@ -16,12 +19,12 @@ def makeTestFile():
     code = fr'''from sys import argv
 if argv[-1].lower() == "exec":
     print("=== testing ===")
-    print(fr"test 1 :  {venv_dir}")
+    
     from os import listdir as ls
-    remove = ["MAIN.py", "test.py", "venv"]
-    for file in ls(r"{venv_dir}"):
-        if file not in remove:
-            with open(r"{venv_dir}"+file, "r") as f:
+    
+    for file in ls(r"{directory}"):
+        if file.startswith("_"):
+            with open(r"{directory}"+file, "r") as f:
                 exec(f.read())
 else:
     from subprocess import run
@@ -42,13 +45,12 @@ def makeVenv():
             print("=== Environment created ===")
 
 def get_python_exe():
-    if path.exists(fr"{venv_dir}\lib"):
-        from subprocess import run
+    if path.exists(fr"{venv_dir}"):
         match name:
             case "nt":
-                venv_python_exe = fr"{venv_dir}\Scripts\python.exe"
+                venv_python_exe = fr"{venv_dir}Scripts\python.exe"
             case "posix":
-                venv_python_exe = fr"{venv_dir}/bin/python"
+                venv_python_exe = fr"{venv_dir}bin/python"
             case _:
                 raise ValueError("!== THE FUCK ARE YOU USING? (neither windows or linux) ==!")
         return venv_python_exe
@@ -56,12 +58,14 @@ def get_python_exe():
 def installModule(module="kandinsky"):
         from subprocess import run
         py_exe.path = get_python_exe()
-        print("[== installing module ==]")
-        run([
-            py_exe.path, "-m", "pip", *["-q"]*3, "install", module
-        ], check=True)
-        print("[== module(s) installed ==]")
-        
+        if py_exe.path:
+            print("[== installing module ==]")
+            run([
+                py_exe.path, "-m", "pip", *["-q"]*3, "install", module
+            ], check=True)
+            print("[== module(s) installed ==]")
+            return
+        raise ValueError("[== module(s) installation failed ==]")
 
 def makeTest():
     makeVenv()
@@ -164,8 +168,7 @@ def main():
         makeTest()
 
 if __name__ == "__main__":
-    directory = PATH + "output\\"
-    venv_dir = directory + "venv\\"
-    print(directory, venv_dir)
+    directory = PATH + "output" + SLASH
+    venv_dir = directory + "venv" + SLASH
     main()
     print("=== finished ===")
